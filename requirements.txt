@@ -1,0 +1,7 @@
+torch
+torch-geometric
+biopython
+numpy
+requests
+tqdm
+python-dotenv
