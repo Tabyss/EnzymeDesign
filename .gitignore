@@ -1,35 +1,27 @@
-# --- Python General ---
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 *.log
 
-# --- Virtual Environment ---
-# Folder tempat library python diinstal
 venv/
 env/
 .venv/
 
-# --- Environment Variables (PENTING) ---
-# Berisi konfigurasi rahasia/lokal
 .env
 .env.local
 
-# --- Project Data (Large Files) ---
-# Jangan upload dataset karena ukurannya besar & bisa didownload ulang
-data/
-raw/
-processed/
+data/*
+!data/.gitkeep
 
-# --- Model Checkpoints ---
-# File model .pth ukurannya besar (ratusan MB - GB)
-checkpoints/
-*.pth
-*.pt
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
 
-# --- Temporary Generated Files ---
-# File-file sementara hasil validasi script
+checkpoints/*
+!checkpoints/.gitkeep
+
 *.pdb
 *.ent
 temp_*.pdb
@@ -37,12 +29,8 @@ clean_*.pdb
 batch_mutations.txt
 debug_dynamut_response.json
 
-# --- IDE & OS Settings ---
-# File setting editor (VS Code, PyCharm, Mac, Windows)
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-
-# --- Jupyter Notebook Checkpoints ---
 .ipynb_checkpoints/
