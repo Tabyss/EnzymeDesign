@@ -10,9 +10,10 @@ from src.config import *
 from src.utils import validate_structure_esmfold, run_dynamut2_prediction, clean_pdb_file
 
 def run_fine_tuning_pipeline():
-    pdb_id = '1MCT'
+    pdb_id = '6EQE'
+    active_sites = [160, 206, 237]
     
-    print(f"\n--- FULL PIPELINE: TRYPSIN ({pdb_id}) ---")
+    print(f"\n--- FULL PIPELINE: ({pdb_id}) ---")
     pdbl = PDBList()
     pdbl.retrieve_pdb_file(pdb_id, pdir=DATA_DIR, file_format='pdb')
     pdb_file = os.path.join(DATA_DIR, f'pdb{pdb_id.lower()}.ent')
@@ -25,7 +26,6 @@ def run_fine_tuning_pipeline():
     int_to_aa = {v: k for k, v in aa_to_int.items()}
     
     coords, seq_int, mask_list = [], [], []
-    active_sites = [57, 102, 195]
 
     for model in structure:
         for chain in model:
@@ -105,7 +105,7 @@ def run_fine_tuning_pipeline():
     
     print(f"Total {len(candidates)} Mutation. Start Validate All Candidates...")
 
-    clean_pdb_path = os.path.join(DATA_DIR, "clean_1mct.pdb")
+    clean_pdb_path = os.path.join(DATA_DIR, f"clean_{pdb_id.lower()}.pdb")
     clean_pdb_file(pdb_file, clean_pdb_path)
     
     print("\n--- VALIDASI ---")

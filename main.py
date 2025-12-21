@@ -5,7 +5,7 @@ from src.fine_tune import run_fine_tuning_pipeline
 def main():
     parser = argparse.ArgumentParser(description="EnzymeGuard AI Pipeline")
     parser.add_argument('--mode', type=str, choices=['train', 'finetune', 'all'], default='all', 
-                        help='Pilih mode: train (pre-training), finetune (trypsin demo), atau all (keduanya)')
+                        help='Pilih mode: train (pre-training), finetune (protein demo), atau all (keduanya)')
     
     args = parser.parse_args()
     
