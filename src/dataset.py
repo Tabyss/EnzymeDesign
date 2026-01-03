@@ -7,6 +7,23 @@ from torch_geometric.data import Dataset, Data
 from tqdm import tqdm
 from src.config import TOTAL_PDB_DOWNLOAD, BATCH_DOWNLOAD_SIZE
 
+# Format: [Hydrophobicity, Charge, Molecular Weight (scaled), Polarity (0/1), Aromaticity (0/1)]
+AA_PROPERTIES = {
+    'ALA': [ 1.8,  0.0, 0.60, 0, 0], 'ARG': [-4.5,  1.0, 1.18, 1, 0],
+    'ASN': [-3.5,  0.0, 0.88, 1, 0], 'ASP': [-3.5, -1.0, 0.89, 1, 0],
+    'CYS': [ 2.5,  0.0, 0.81, 0, 0], 'GLN': [-3.5,  0.0, 0.97, 1, 0],
+    'GLU': [-3.5, -1.0, 0.98, 1, 0], 'GLY': [-0.4,  0.0, 0.50, 0, 0],
+    'HIS': [-3.2,  0.5, 1.03, 1, 1], 'ILE': [ 4.5,  0.0, 0.87, 0, 0],
+    'LEU': [ 3.8,  0.0, 0.87, 0, 0], 'LYS': [-3.9,  1.0, 0.97, 1, 0],
+    'MET': [ 1.9,  0.0, 0.99, 0, 0], 'PHE': [ 2.8,  0.0, 1.10, 0, 1],
+    'PRO': [-1.6,  0.0, 0.77, 0, 0], 'SER': [-0.8,  0.0, 0.71, 1, 0],
+    'THR': [-0.7,  0.0, 0.80, 1, 0], 'TRP': [-0.9,  0.0, 1.36, 1, 1],
+    'TYR': [-1.3,  0.0, 1.21, 1, 1], 'VAL': [ 4.2,  0.0, 0.79, 0, 0],
+}
+
+def get_chem_features(resname):
+    return AA_PROPERTIES.get(resname, [0.0, 0.0, 0.0, 0.0, 0.0])
+
 def fetch_pdb_ids(target_total=TOTAL_PDB_DOWNLOAD):
     url = "https://search.rcsb.org/rcsbsearch/v2/query"
     all_ids = []
@@ -72,9 +89,10 @@ class EnzymeGraphDataset(Dataset):
     def download(self): pass
 
     def process(self):
-        print(f"Precessing {len(self.pdb_ids)} data PDB to Graph...")
+        print(f"Processing {len(self.pdb_ids)} data PDB to Graph (With Chemical Features)...")
         for pid in tqdm(self.pdb_ids):
             out_path = os.path.join(self.processed_dir, f'data_{pid}.pt')
+            
             if os.path.exists(out_path): continue
 
             try:
@@ -82,7 +100,8 @@ class EnzymeGraphDataset(Dataset):
                 if not os.path.exists(raw_file): continue
                 
                 structure = self.parser.get_structure(pid, raw_file)
-                coords, seq_int = [], []
+                node_features = []
+                seq_int = []
                 
                 for model in structure:
                     for chain in model:
@@ -91,32 +110,39 @@ class EnzymeGraphDataset(Dataset):
                             resname = residue.get_resname()
                             if resname not in self.aa_codes: continue
                             try:
-                                ca = residue['CA'].get_vector().get_array()
-                                coords.append(ca)
+                                xyz = list(residue['CA'].get_vector().get_array())
+                                
+                                chem = get_chem_features(resname)
+                                
+                                full_feature = xyz + chem 
+                                
+                                node_features.append(full_feature)
                                 seq_int.append(self.aa_to_int[self.aa_codes[resname]])
                             except: continue
                         break # Chain pertama
                     break # Model pertama
 
-                if len(coords) < 10:
-                    os.remove(raw_file)
+                if len(node_features) < 10:
+                    if os.path.exists(raw_file): os.remove(raw_file)
                     continue
 
-                x = torch.tensor(coords, dtype=torch.float)
+                x = torch.tensor(node_features, dtype=torch.float) # Shape: [N, 8]
                 y = torch.tensor(seq_int, dtype=torch.long)
                 
                 if x.size(0) > 2000: 
-                    os.remove(raw_file)
+                    if os.path.exists(raw_file): os.remove(raw_file)
                     continue
 
-                dist = torch.cdist(x, x)
+                dist = torch.cdist(x[:, :3], x[:, :3]) 
                 edge_index = (dist < 8.0).nonzero().t().contiguous()
                 
                 data = Data(x=x, edge_index=edge_index, y=y)
                 torch.save(data, out_path)
-                os.remove(raw_file)
+                
+                if os.path.exists(raw_file): os.remove(raw_file)
 
-            except Exception:
+            except Exception as e:
+                # print(f"Skipping {pid}: {e}")
                 pass
     
     def len(self):
@@ -127,6 +153,6 @@ class EnzymeGraphDataset(Dataset):
         path = os.path.join(self.processed_dir, f'data_{pdb_id}.pt')
         
         if not os.path.exists(path):
-            return Data(x=torch.zeros((1,3)), edge_index=torch.zeros((2,0), dtype=torch.long), y=torch.zeros(1, dtype=torch.long))
+            return Data(x=torch.zeros((1,8)), edge_index=torch.zeros((2,0), dtype=torch.long), y=torch.zeros(1, dtype=torch.long))
             
         return torch.load(path, weights_only=False)

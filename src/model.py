@@ -1,11 +1,10 @@
-import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch_geometric.nn import GCNConv
 from src.config import HIDDEN_DIM, OUTPUT_DIM
 
 class EnzymeGNN_Large(nn.Module):
-    def __init__(self, input_dim=3, hidden_dim=HIDDEN_DIM, output_dim=OUTPUT_DIM):
+    def __init__(self, input_dim=8, hidden_dim=HIDDEN_DIM, output_dim=OUTPUT_DIM):
         super().__init__()
         # Layer 1: Input -> Hidden
         self.conv1 = GCNConv(input_dim, hidden_dim)
